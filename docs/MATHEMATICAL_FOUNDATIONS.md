@@ -57,6 +57,31 @@ Virtual Layer Dynamics navigates a fundamental duality between **state generatio
    $$s_1 \sim_P s_2 \iff \forall \pi \in A_{\mathcal{G}}^*,\quad P(\Delta_{\mathcal{G}}^*(\pi, s_1)) = P(\Delta_{\mathcal{G}}^*(\pi, s_2))$$
    Partition refinement computes the minimal quotient $\widetilde{\Sigma}_P = \Sigma_{\mathcal{G}} / {\sim_P}$, with predictive compression factor $\rho_P = |\widetilde{\Sigma}_P| / |\Sigma_{\mathcal{G}}| \in (0, 1]$.
 
+### Time-varying observers and non-autonomous future quotients
+
+The general Ground model allows a time-indexed observation boundary and a time-indexed transition law. A deterministic, total, fixed-carrier instance is formalized in the shared VL-Math kernel as \`VLMath.Core.TimeVaryingFutureObserver\` ([source](https://github.com/VL-utility/VL-Math/blob/main/VLMath/Core/TimeVaryingFutureObserver.lean), [merged PR #38](https://github.com/VL-utility/VL-Math/pull/38)).
+
+Let \`t\` range over a time type, let \`next : T → T\` schedule the next observation frame, let \`F_t = (R_{t,i})\` be the observer family at time \`t\`, and let \`S_t : X → X\` be the source transition. Starting from \`t₀=t\` and \`x₀=x\`, define
+
+\[
+t_{n+1}=\operatorname{next}(t_n), \qquad
+x_{n+1}=S_{t_n}(x_n).
+\]
+
+The corresponding future-completed equivalence is
+
+\[
+x\sim_t^+y
+\iff
+\forall n\in\mathbb N,\ \forall i\in I,\quad
+R_{t_n,i}(x_n)=R_{t_n,i}(y_n).
+\]
+
+The formal result proves that this relation refines the current observer kernel, is preserved from the quotient at time \`t\` to the quotient at \`next(t)\`, and is the greatest time-indexed relation that both lies inside every present observer kernel and is preserved by the scheduled source transitions. The quotient transition is constructed between the possibly different quotients at adjacent times.
+
+**Boundary:** this theorem assumes a deterministic total transition function and a fixed source carrier, observer-index type, and code type. VLD's broader transition relation \`Δ_G\` also admits ambiguous, partial, and unknown cases. Those cases must remain explicitly represented; they are not silently made deterministic by this theorem. Nor does a proof about a declared transition system certify source identity, empirical law identification, or physical execution.
+
+
 ### Transition Predictability & Information Classification
 
 For each state-action pair $(s, a) \in \Sigma_{\mathcal{G}} \times A_{\mathcal{G}}$, let $T(s, a) = \{s' \mid (s, a, s') \in \Delta_{\mathcal{G}}\}$:
