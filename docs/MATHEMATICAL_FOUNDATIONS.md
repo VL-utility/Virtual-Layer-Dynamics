@@ -81,6 +81,14 @@ The formal result proves that this relation refines the current observer kernel,
 
 **Boundary:** this theorem assumes a deterministic total transition function and a fixed source carrier, observer-index type, and code type. VLD's broader transition relation `Δ_G` also admits ambiguous, partial, and unknown cases. Those cases must remain explicitly represented; they are not silently made deterministic by this theorem. Nor does a proof about a declared transition system certify source identity, empirical law identification, or physical execution.
 
+### Finite-field affine quotient certificates
+
+A complementary, stationary affine specialization is now formalized in the shared kernel as [VLMath.Core.FiniteAffineCertificate](https://github.com/VL-utility/VL-Math/blob/main/VLMath/Core/FiniteAffineCertificate.lean), merged in [VL-Math PR #39](https://github.com/VL-utility/VL-Math/pull/39). It checks a finite-field affine source, a proposed future-observable row basis, a right-inverse witness for independence, action-induced quotient matrices, affine offsets, observer decoders, and finite-future generation witnesses.
+
+The Lean result establishes that an accepted basis spans exactly the least future-observable row space, that its dimension is minimal, and that equality of the compiled coordinates is equivalent to equality of every finite-future observer output. An F₃ shear example shows that the checker is not restricted to binary scalars.
+
+This is another theorem about a fully declared deterministic affine system. It does not turn VLD's ambiguous, partial, unknown, or externally sourced transitions into certified facts. Nor does it imply that a concrete VLD Ground has been correctly identified from physical observations.
+
 
 ### Transition Predictability & Information Classification
 
