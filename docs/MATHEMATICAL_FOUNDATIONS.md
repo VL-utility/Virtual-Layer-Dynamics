@@ -59,9 +59,9 @@ Virtual Layer Dynamics navigates a fundamental duality between **state generatio
 
 ### Time-varying observers and non-autonomous future quotients
 
-The general Ground model allows a time-indexed observation boundary and a time-indexed transition law. A deterministic, total, fixed-carrier instance is formalized in the shared VL-Math kernel as \`VLMath.Core.TimeVaryingFutureObserver\` ([source](https://github.com/VL-utility/VL-Math/blob/main/VLMath/Core/TimeVaryingFutureObserver.lean), [merged PR #38](https://github.com/VL-utility/VL-Math/pull/38)).
+The general Ground model allows a time-indexed observation boundary and a time-indexed transition law. A deterministic, total, fixed-carrier instance is formalized in the shared VL-Math kernel as `VLMath.Core.TimeVaryingFutureObserver` ([source](https://github.com/VL-utility/VL-Math/blob/main/VLMath/Core/TimeVaryingFutureObserver.lean), [merged PR #38](https://github.com/VL-utility/VL-Math/pull/38)).
 
-Let \`t\` range over a time type, let \`next : T → T\` schedule the next observation frame, let \`F_t = (R_{t,i})\` be the observer family at time \`t\`, and let \`S_t : X → X\` be the source transition. Starting from \`t₀=t\` and \`x₀=x\`, define
+Let `t` range over a time type, let `next : T → T` schedule the next observation frame, let `F_t = (R_{t,i})` be the observer family at time `t`, and let `S_t : X → X` be the source transition. Starting from `t₀=t` and `x₀=x`, define
 
 \[
 t_{n+1}=\operatorname{next}(t_n), \qquad
@@ -77,9 +77,9 @@ x\sim_t^+y
 R_{t_n,i}(x_n)=R_{t_n,i}(y_n).
 \]
 
-The formal result proves that this relation refines the current observer kernel, is preserved from the quotient at time \`t\` to the quotient at \`next(t)\`, and is the greatest time-indexed relation that both lies inside every present observer kernel and is preserved by the scheduled source transitions. The quotient transition is constructed between the possibly different quotients at adjacent times.
+The formal result proves that this relation refines the current observer kernel, is preserved from the quotient at time `t` to the quotient at `next(t)`, and is the greatest time-indexed relation that both lies inside every present observer kernel and is preserved by the scheduled source transitions. The quotient transition is constructed between the possibly different quotients at adjacent times.
 
-**Boundary:** this theorem assumes a deterministic total transition function and a fixed source carrier, observer-index type, and code type. VLD's broader transition relation \`Δ_G\` also admits ambiguous, partial, and unknown cases. Those cases must remain explicitly represented; they are not silently made deterministic by this theorem. Nor does a proof about a declared transition system certify source identity, empirical law identification, or physical execution.
+**Boundary:** this theorem assumes a deterministic total transition function and a fixed source carrier, observer-index type, and code type. VLD's broader transition relation `Δ_G` also admits ambiguous, partial, and unknown cases. Those cases must remain explicitly represented; they are not silently made deterministic by this theorem. Nor does a proof about a declared transition system certify source identity, empirical law identification, or physical execution.
 
 
 ### Transition Predictability & Information Classification
