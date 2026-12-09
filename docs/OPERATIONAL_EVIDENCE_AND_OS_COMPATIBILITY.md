@@ -13,11 +13,11 @@ The new algebra does not replace the existing K3 branch semantics. It prevents a
 
 An evidence value is a pair:
 
-[
-E(p)=(s,r)in{0,1}^2
-]
+\[
+E(p)=(s,r)\in\{0,1\}^2
+\]
 
-where s records support for proposition p and r records evidence against it.
+where \(s\) records support for proposition \(p\) and \(r\) records evidence against it.
 
 | Value | Pair | Meaning |
 |---|---:|---|
@@ -28,40 +28,50 @@ where s records support for proposition p and r records evidence against it.
 
 The classical Boolean values embed without loss:
 
-[
-iota(false)=(0,1),qquad iota(true)=(1,0)
-]
+\[
+\iota(false)=(0,1),\qquad \iota(true)=(1,0)
+\]
 
 Negation swaps the two coordinates. Conjunction and disjunction use the truth-order operations:
 
-[
-E(pland q)=(s_pland s_q,;r_plor r_q)
-]
+\[
+E(p\land q)=(s_p\land s_q,\;r_p\lor r_q)
+\]
 
-[
-E(plor q)=(s_plor s_q,;r_pland r_q)
-]
+\[
+E(p\lor q)=(s_p\lor s_q,\;r_p\land r_q)
+\]
 
 Independent evidence accumulates through the knowledge join:
 
-[
-E_1sqcup_k E_2=(s_1lor s_2,;r_1lor r_2)
-]
+\[
+E_1\sqcup_k E_2=(s_1\lor s_2,\;r_1\lor r_2)
+\]
 
 This merge is commutative, associative, and idempotent. A positive observation merged with a negative observation becomes Conflict; neither observation is silently overwritten.
 
 ## Operational admission and legacy projection
 
-The runtime uses an explicit admission policy:
+The current algebra offers a deliberately small evidence disposition:
 
-| Evidence | Admission |
+| Evidence | Disposition |
 |---|---|
-| Support only | ALLOW |
-| Refutation only | DENY |
+| Support only | ALLOW candidate |
+| Refutation only | DENY candidate |
 | Neither | DEFER |
 | Conflict | DEFER |
 
-The Boolean compatibility projection is intentionally conservative: only ALLOW maps to true. Both unknown and conflict map to false at a Boolean-only boundary, while remaining distinct inside the richer system.
+This is not yet a kernel authorization decision. The word candidate is deliberate: support may be mathematically present but not authentic, fresh, relevant, or issued by an authority entitled to act.
+
+Before a result can authorize a system effect, a separate effect-admission contract must verify at least:
+
+1. The issuing principal and capability are authenticated and currently valid.
+2. The operation identity, inputs, and target state revision are bound to the decision.
+3. The evidence source and its revision satisfy the operation's policy.
+4. Resource budgets and declared invariants are checked against the actual commit state.
+5. The state owner accepts the change through the receiver-owned compare-and-swap / commit protocol.
+
+The Boolean compatibility projection is intentionally conservative: only an ALLOW candidate maps to true. Both unknown and conflict map to false at a Boolean-only boundary, while remaining distinct inside the richer system. This projection is a compatibility rule, not a substitute for the authority checks above.
 
 The Evidence object has no implicit Python truth value. A caller must use admission() or legacy_projection() explicitly. This prevents an accidental conditional from granting access.
 
@@ -81,7 +91,7 @@ The OS direction should compose existing components through contracts rather tha
 | [The-Virtual-Layer](https://github.com/VL-utility/The-Virtual-Layer) | Exact action refinement, causal state access, execution contracts, authority and trust lifecycle, Rust/WASM and RV32 adapters | Typed effect boundary and portable realization |
 | [E-CPU](https://github.com/VL-utility/E-CPU) | Computational Grounds, structural memory, receiver-owned hypervisor authority, quorum continuity, generated Grounds | Resource/authority lineage and structural execution |
 | [VL-K](https://github.com/VL-utility/VL-K) | Conventional POSIX host path, process supervisor, portable guest execution, memory and filesystem interfaces | Initial compatibility host for unmodified applications |
-| [FileVisor](https://github.com/VL-utility/FileVisor) | Source/revision-pinned I/O, append-only journal, operation lifecycle, resumable sessions | Durable external I/O and exactly-once effect coordination where the effect owner supports it |
+| [FileVisor](https://github.com/VL-utility/FileVisor) | Source/revision-pinned I/O, append-only journal, operation lifecycle, resumable sessions | Durable external I/O and effect coordination where the effect owner supports it |
 | [Structural Vision](https://github.com/VL-utility/Structural-Vision) | Source-linked observations, modality adapters, provenance, predictive observation and active attention | Evidence ingestion and representation of the surrounding machine state |
 | [R-CPU](https://github.com/VL-utility/R-CPU) | Measured physical signals, uncertainty bounds and refusal gates | Optional sensor/physical-computation input; observations remain separate from authority |
 | [Algosolve](https://github.com/VL-utility/Algosolve) | Geometry-guided candidate strategies and independent witness verification | Optional planning/search engine, with all proposed effects checked by the trusted path |
