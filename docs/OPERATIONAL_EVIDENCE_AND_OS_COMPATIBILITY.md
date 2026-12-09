@@ -50,30 +50,30 @@ E_1\sqcup_k E_2=(s_1\lor s_2,\;r_1\lor r_2)
 
 This merge is commutative, associative, and idempotent. A positive observation merged with a negative observation becomes Conflict; neither observation is silently overwritten.
 
-## Operational admission and legacy projection
+## Explicit projection, not authorization
 
-The current algebra offers a deliberately small evidence disposition:
+The algebra exposes the four evidence states and an explicit, lossy Boolean projection:
 
-| Evidence | Disposition |
-|---|---|
-| Support only | ALLOW candidate |
-| Refutation only | DENY candidate |
-| Neither | DEFER |
-| Conflict | DEFER |
+| Evidence state | Legacy Boolean view |
+|---|---:|
+| Support only | true |
+| Refutation only | false |
+| Neither | false |
+| Conflict | false |
 
-This is not yet a kernel authorization decision. The word candidate is deliberate: support may be mathematically present but not authentic, fresh, relevant, or issued by an authority entitled to act.
+This answers only how a proposition is viewed at a Boolean-only compatibility boundary. It is **not** an access-control decision or an authorization token.
 
-Before a result can authorize a system effect, a separate effect-admission contract must verify at least:
+The evidence value does not say who issued the evidence, whether it is authentic, whether it is fresh, which object revision it concerns, or whether the issuing principal has authority over the requested effect. A bare support bit must never authorize a kernel operation.
+
+Before an effect can be committed, a separate effect-admission contract must validate at least:
 
 1. The issuing principal and capability are authenticated and currently valid.
 2. The operation identity, inputs, and target state revision are bound to the decision.
 3. The evidence source and its revision satisfy the operation's policy.
 4. Resource budgets and declared invariants are checked against the actual commit state.
-5. The state owner accepts the change through the receiver-owned compare-and-swap / commit protocol.
+5. The state owner accepts the change through receiver-owned compare-and-swap / commit protocol.
 
-The Boolean compatibility projection is intentionally conservative: only an ALLOW candidate maps to true. Both unknown and conflict map to false at a Boolean-only boundary, while remaining distinct inside the richer system. This projection is a compatibility rule, not a substitute for the authority checks above.
-
-The Evidence object has no implicit Python truth value. A caller must use admission() or legacy_projection() explicitly. This prevents an accidental conditional from granting access.
+The Evidence object has no implicit Python truth value. A caller must explicitly request a lossy projection to cross a Boolean-only interface. This prevents an accidental conditional from silently interpreting a richer state as a grant.
 
 A K3 adapter exists because the current signal machine already understands TRUE, FALSE, and INDETERMINATE. It maps both Neither and Conflict to INDETERMINATE, which is explicitly lossy. Keep the original four-valued evidence whenever decisions may be revisited or audited.
 
@@ -90,7 +90,7 @@ The OS direction should compose existing components through contracts rather tha
 | [Navigable-Compute](https://github.com/VL-utility/Navigable-Compute) | Independently checked Boolean certificates, adaptive attention, retained observation evidence, reflective cost-aware routing | Search and proof-certificate production; not final execution authority |
 | [The-Virtual-Layer](https://github.com/VL-utility/The-Virtual-Layer) | Exact action refinement, causal state access, execution contracts, authority and trust lifecycle, Rust/WASM and RV32 adapters | Typed effect boundary and portable realization |
 | [E-CPU](https://github.com/VL-utility/E-CPU) | Computational Grounds, structural memory, receiver-owned hypervisor authority, quorum continuity, generated Grounds | Resource/authority lineage and structural execution |
-| [VL-K](https://github.com/VL-utility/VL-K) | Conventional POSIX host path, process supervisor, portable guest execution, memory and filesystem interfaces | Initial compatibility host for unmodified applications |
+| [VL-K](https://github.com/VL-utility/VL-K) | Existing POSIX host-command path, managed host-child supervisor, byte-addressed software memory, portable VL-K evaluator | Compatibility adapter for ordinary host commands; not yet a contained Linux guest OS |
 | [FileVisor](https://github.com/VL-utility/FileVisor) | Source/revision-pinned I/O, append-only journal, operation lifecycle, resumable sessions | Durable external I/O and effect coordination where the effect owner supports it |
 | [Structural Vision](https://github.com/VL-utility/Structural-Vision) | Source-linked observations, modality adapters, provenance, predictive observation and active attention | Evidence ingestion and representation of the surrounding machine state |
 | [R-CPU](https://github.com/VL-utility/R-CPU) | Measured physical signals, uncertainty bounds and refusal gates | Optional sensor/physical-computation input; observations remain separate from authority |
@@ -105,7 +105,7 @@ The other large formalization collections in the account are research inputs, no
 2. **Ground plane:** a versioned typed state-space describes registers, memory, processes, devices, resource capacities, and admitted operations.
 3. **Reasoning plane:** observers and planners generate candidate transitions; exact certificates and invariant checks qualify them.
 4. **Authority plane:** capabilities, source freshness, resource budgets, operation identity, and receiver-owned commit rules govern effects.
-5. **Realization plane:** VLD and VL-K execute admitted work. Existing programs remain inside the conventional host/guest path until a replacement has passed compatibility tests.
+5. **Realization plane:** VLD HeadlessOS provides a native POSIX-ABI software environment; VL-K currently supplies a POSIX host-command bridge and portable evaluator. A pinned, contained Linux guest remains a separate integration target.
 
 The Boolean adapter belongs at the existing interface boundary. It must not discard richer evidence in the internal state or silently turn an unresolved operation into success.
 
@@ -113,7 +113,7 @@ The Boolean adapter belongs at the existing interface boundary. It must not disc
 
 - Exhaustively test all four evidence values and all pairs for conjunction, disjunction, negation, and knowledge join.
 - Prove in Lean that the Boolean embedding preserves negation, conjunction, and disjunction, and that its legacy projection round-trips.
-- Show that unknown and conflict are different internally, but neither grants a Boolean-only operation.
+- Show that neither and conflict remain different internally even when their legacy Boolean views coincide.
 - Prove resource allocation preserves the declared memory-capacity invariant.
 - Next, formalize state transitions and prove observational equivalence for the legacy Boolean subset.
-- Only then attach the logic to a real process/resource scheduler and route selected decisions through VL-K's host boundary.
+- Only then attach the logic to a process/resource scheduler and route selected decisions through the POSIX compatibility boundary.

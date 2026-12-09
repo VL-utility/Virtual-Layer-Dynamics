@@ -3,6 +3,10 @@
 This algebra is intentionally separate from vld.triad.TruthDisposition.
 Kleene K3 represents uncertainty in one guard evaluation; Evidence keeps
 positive and negative support independent when observations are combined.
+
+Evidence is not an authorization token. It records information about a
+proposition; effect admission must additionally validate authority, freshness,
+operation identity, resources, invariants, and commit ownership.
 """
 from __future__ import annotations
 
@@ -21,22 +25,14 @@ class EvidenceStatus(str, Enum):
     CONFLICT = "conflict"
 
 
-class AdmissionDisposition(str, Enum):
-    """Fail-closed operational disposition derived from accumulated evidence."""
-
-    ALLOW = "allow"
-    DENY = "deny"
-    DEFER = "defer"
-
-
 @dataclass(frozen=True, slots=True)
 class Evidence:
     """Independent positive and negative support for one proposition.
 
     The pair (supports, refutes) can represent absence of evidence and
     contradictory evidence without confusing either with a classical value.
-    A Boolean is deliberately not implicit: callers must choose an explicit
-    admission or legacy-projection policy.
+    A Boolean is deliberately not implicit: callers must request an explicit
+    lossy projection for a legacy Boolean-only interface.
     """
 
     supports: bool = False
@@ -48,8 +44,8 @@ class Evidence:
 
     def __bool__(self) -> bool:
         raise TypeError(
-            "Evidence has no implicit Boolean value; use admission() or "
-            "legacy_projection() explicitly"
+            "Evidence has no implicit Boolean value; use legacy_projection() "
+            "only at an explicit compatibility boundary"
         )
 
     @classmethod
@@ -142,28 +138,19 @@ class Evidence:
             self.refutes and other.refutes,
         )
 
-    def admission(self) -> AdmissionDisposition:
-        """Classify whether evidence can safely authorize an operation.
-
-        Only unopposed positive evidence allows an operation. Unopposed
-        negative evidence denies it. Neither evidence nor conflicting evidence
-        defers the decision for further observation or review.
-        """
-        if self.supports and not self.refutes:
-            return AdmissionDisposition.ALLOW
-        if self.refutes and not self.supports:
-            return AdmissionDisposition.DENY
-        return AdmissionDisposition.DEFER
-
     def legacy_projection(self) -> bool:
-        """Explicit conservative projection for a Boolean-only interface."""
-        return self.admission() is AdmissionDisposition.ALLOW
+        """Explicit lossy truth projection for a Boolean-only interface.
+
+        Only support without refutation maps to true. This does not authorize
+        an operation or replace capability/policy checks.
+        """
+        return self.supports and not self.refutes
 
     def guard_disposition(self) -> TruthDisposition:
         """Conservatively adapt evidence to the existing K3 guard interface."""
-        if self.admission() is AdmissionDisposition.ALLOW:
+        if self.supports and not self.refutes:
             return TruthDisposition.TRUE
-        if self.admission() is AdmissionDisposition.DENY:
+        if self.refutes and not self.supports:
             return TruthDisposition.FALSE
         return TruthDisposition.INDETERMINATE
 
@@ -181,8 +168,4 @@ class Evidence:
         return self.disjunction(other)
 
 
-__all__ = [
-    "AdmissionDisposition",
-    "Evidence",
-    "EvidenceStatus",
-]
+__all__ = ["Evidence", "EvidenceStatus"]
