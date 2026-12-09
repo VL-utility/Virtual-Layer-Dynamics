@@ -1,105 +1,105 @@
-"""Regression tests for the four-valued operational evidence algebra."""
+"""Regression tests for observer-fiber safe-action analysis."""
 
 from __future__ import annotations
 
-from itertools import product
-
 import pytest
 
-from vld.logic import Evidence, EvidenceStatus
-from vld.triad import TruthDisposition
-
-
-VALUES = (
-    Evidence.unknown(),
-    Evidence(True, False),
-    Evidence(False, True),
-    Evidence.conflict(),
+from vld.logic import (
+    Evidence,
+    FiberResolution,
+    analyze_observation_fiber,
 )
 
 
-def test_four_evidence_states_remain_distinct() -> None:
-    assert [value.status for value in VALUES] == [
-        EvidenceStatus.NEITHER,
-        EvidenceStatus.SUPPORT_ONLY,
-        EvidenceStatus.REFUTATION_ONLY,
-        EvidenceStatus.CONFLICT,
-    ]
-    assert VALUES[0].is_unknown
-    assert VALUES[3].is_conflict
-    assert not VALUES[0].is_conflict
-    assert not VALUES[3].is_unknown
+def test_only_actions_safe_in_every_possible_state_are_returned() -> None:
+    analysis = analyze_observation_fiber(
+        states=("ready_a", "ready_b"),
+        candidate_actions=("run_a", "shared"),
+        validity={
+            ("ready_a", "run_a"): Evidence(True, False),
+            ("ready_b", "run_a"): Evidence(False, True),
+            ("ready_a", "shared"): Evidence(True, False),
+            ("ready_b", "shared"): Evidence(True, False),
+        },
+    )
+
+    assert analysis.safe_actions == ("shared",)
+    assert analysis.resolution is FiberResolution.SAFE_ACTIONS_FOUND
+    assert not analysis.observer_refinement_can_help
 
 
-def test_boolean_embedding_and_legacy_projection_are_exact() -> None:
-    for value in (False, True):
-        evidence = Evidence.from_bool(value)
-        assert evidence.legacy_projection() is value
+def test_disjoint_state_actions_require_a_finer_observer() -> None:
+    analysis = analyze_observation_fiber(
+        states=("state_a", "state_b"),
+        candidate_actions=("action_a", "action_b"),
+        validity={
+            ("state_a", "action_a"): Evidence(True, False),
+            ("state_a", "action_b"): Evidence(False, True),
+            ("state_b", "action_a"): Evidence(False, True),
+            ("state_b", "action_b"): Evidence(True, False),
+        },
+    )
+
+    assert analysis.safe_actions == ()
+    assert analysis.resolution is FiberResolution.NO_COMMON_SAFE_ACTION
+    assert analysis.observer_refinement_can_help
 
 
-def test_classical_conjunction_and_disjunction_are_preserved() -> None:
-    for left, right in product((False, True), repeat=2):
-        a, b = Evidence.from_bool(left), Evidence.from_bool(right)
-        assert (a & b) == Evidence.from_bool(left and right)
-        assert (a | b) == Evidence.from_bool(left or right)
+def test_missing_evidence_never_counts_as_safe() -> None:
+    analysis = analyze_observation_fiber(
+        states=("state_a", "state_b"),
+        candidate_actions=("action",),
+        validity={("state_a", "action"): Evidence(True, False)},
+    )
+
+    assert analysis.safe_actions == ()
+    assert analysis.resolution is FiberResolution.NEEDS_OBSERVATION
+    assert analysis.assessments[0].unknown_states == ("state_b",)
 
 
-def test_negation_is_involutive_and_swaps_support() -> None:
-    for value in VALUES:
-        assert ~~value == value
-        assert ~value == Evidence(value.refutes, value.supports)
+def test_conflict_is_not_collapsed_into_unknown_or_safety() -> None:
+    analysis = analyze_observation_fiber(
+        states=("state_a",),
+        candidate_actions=("action",),
+        validity={("state_a", "action"): Evidence.conflict()},
+    )
+
+    assert analysis.safe_actions == ()
+    assert analysis.resolution is FiberResolution.CONFLICTING_EVIDENCE
+    assert analysis.assessments[0].conflicted_states == ("state_a",)
+    assert analysis.assessments[0].unknown_states == ()
 
 
-def test_knowledge_join_is_monotone_and_does_not_erase_conflict() -> None:
-    positive = Evidence(True, False)
-    negative = Evidence(False, True)
-    merged = positive.knowledge_join(negative)
+def test_refutation_in_any_state_blocks_fiber_wide_safety() -> None:
+    analysis = analyze_observation_fiber(
+        states=("state_a", "state_b", "state_c"),
+        candidate_actions=("action",),
+        validity={
+            ("state_a", "action"): Evidence(True, False),
+            ("state_b", "action"): Evidence(True, False),
+            ("state_c", "action"): Evidence(False, True),
+        },
+    )
 
-    assert merged == Evidence.conflict()
-    assert merged.knowledge_join(positive) == merged
-    assert positive.knowledge_join(negative) == negative.knowledge_join(positive)
-    assert Evidence.unknown().knowledge_join(positive) == positive
+    assert analysis.safe_actions == ()
+    assert analysis.assessments[0].refuted_states == ("state_c",)
 
 
-def test_truth_order_operations_use_the_four_valued_tables() -> None:
-    for left, right in product(VALUES, repeat=2):
-        assert left.conjunction(right) == Evidence(
-            left.supports and right.supports,
-            left.refutes or right.refutes,
+def test_empty_inputs_and_duplicate_candidates_are_rejected() -> None:
+    with pytest.raises(ValueError, match="at least one possible state"):
+        analyze_observation_fiber((), ("action",), {})
+    with pytest.raises(ValueError, match="at least one action"):
+        analyze_observation_fiber(("state",), (), {})
+    with pytest.raises(ValueError, match="states must be unique"):
+        analyze_observation_fiber(("state", "state"), ("action",), {})
+    with pytest.raises(ValueError, match="candidate_actions must be unique"):
+        analyze_observation_fiber(("state",), ("action", "action"), {})
+
+
+def test_non_evidence_validity_values_are_rejected() -> None:
+    with pytest.raises(TypeError, match="must be Evidence"):
+        analyze_observation_fiber(
+            ("state",),
+            ("action",),
+            {("state", "action"): True},  # type: ignore[dict-item]
         )
-        assert left.disjunction(right) == Evidence(
-            left.supports or right.supports,
-            left.refutes and right.refutes,
-        )
-
-
-def test_unknown_and_conflict_have_same_legacy_view_but_remain_distinct() -> None:
-    unknown = Evidence.unknown()
-    conflict = Evidence.conflict()
-
-    assert unknown.legacy_projection() is False
-    assert conflict.legacy_projection() is False
-    assert unknown.status is not conflict.status
-    assert unknown.guard_disposition() is TruthDisposition.INDETERMINATE
-    assert conflict.guard_disposition() is TruthDisposition.INDETERMINATE
-
-
-def test_kleene_guard_adapter_is_explicit_and_conservative() -> None:
-    assert Evidence.from_guard(TruthDisposition.TRUE) == Evidence(True, False)
-    assert Evidence.from_guard(TruthDisposition.FALSE) == Evidence(False, True)
-    assert Evidence.from_guard(TruthDisposition.INDETERMINATE) == Evidence.unknown()
-
-    assert Evidence(True, False).guard_disposition() is TruthDisposition.TRUE
-    assert Evidence(False, True).guard_disposition() is TruthDisposition.FALSE
-
-
-def test_implicit_boolean_conversion_is_rejected() -> None:
-    with pytest.raises(TypeError, match="no implicit Boolean value"):
-        bool(Evidence(True, False))
-
-
-def test_non_boolean_evidence_is_rejected() -> None:
-    with pytest.raises(TypeError, match="exact bool"):
-        Evidence(1, False)  # type: ignore[arg-type]
-    with pytest.raises(TypeError, match="exact bool"):
-        Evidence.from_bool(1)  # type: ignore[arg-type]

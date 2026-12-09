@@ -117,3 +117,18 @@ The Boolean adapter belongs at the existing interface boundary. It must not disc
 - Prove resource allocation preserves the declared memory-capacity invariant.
 - Next, formalize state transitions and prove observational equivalence for the legacy Boolean subset.
 - Only then attach the logic to a process/resource scheduler and route selected decisions through the POSIX compatibility boundary.
+
+
+## Observer-fiber safe-action runtime
+
+The runtime helper `vld.logic.analyze_observation_fiber` mirrors the
+VL-Math action-sufficiency criterion. Given the possible states that remain
+compatible with one observation, it returns candidate actions only when
+each candidate has support and no refutation in every state in that fiber.
+
+Missing evidence is treated as unknown. A conflict remains explicitly
+distinguishable. If every state has at least one locally supported action but
+the intersection is empty, the analysis reports that observer refinement may
+help. It never chooses an action or authorizes an effect. The selected action
+still passes through VLD's operation, authority, resource and receiver-owned
+commit checks.
